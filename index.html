@@ -651,6 +651,7 @@ function updateAcct(){
   else{m.textContent='GUEST';b.style.display='none';}}
 }
 if(window.netlifyIdentity){
+ try{_id.init({APIUrl:'https://ethan-school-test.netlify.app/.netlify/identity'});}catch(e){}
  var _id=window.netlifyIdentity;
  _id.on('init',function(u){ACCT=u;ACCTOK=true;updateAcct();});
  _id.on('login',function(u){ACCT=u;ACCTOK=true;try{_id.close();}catch(e){}updateAcct();});
