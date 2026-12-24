@@ -651,8 +651,9 @@ function updateAcct(){
   else{m.textContent='GUEST';b.style.display='none';}}
 }
 if(window.netlifyIdentity){
- try{_id.init({APIUrl:'https://ethan-school-test.netlify.app/.netlify/identity'});}catch(e){}
  var _id=window.netlifyIdentity;
+ try{_id.init({APIUrl:'https://ethan-school-test.netlify.app/.netlify/identity'});}catch(e){}
+ try{if(!/netlify\.app$/.test(location.hostname)&&_id.store&&_id.store.setSiteURL)_id.store.setSiteURL('https://ethan-school-test.netlify.app');}catch(e){}
  _id.on('init',function(u){ACCT=u;ACCTOK=true;updateAcct();});
  _id.on('login',function(u){ACCT=u;ACCTOK=true;try{_id.close();}catch(e){}updateAcct();});
  _id.on('logout',function(){ACCT=null;updateAcct();});
