@@ -95,7 +95,7 @@ const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 let W=0,H=0;function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}addEventListener('resize',resize);resize();
 
 // ---------- audio ----------
-let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;}
+let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext);}catch(e){}}return AC;}
 function sfx(type){const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);
  if(type==='shoot'){o.type='square';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.start(t);o.stop(t+.1);}
  else if(type==='hit'){o.type='sawtooth';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.13);o.start(t);o.stop(t+.14);}
@@ -164,7 +164,8 @@ function spawnZombie(type){
  const side=Math.floor(Math.random()*4);let x,y;
  if(side===0){x=Math.random()*W;y=-40;}else if(side===1){x=Math.random()*W;y=H+40;}else if(side===2){x=-40;y=Math.random()*H;}else{x=W+40;y=Math.random()*H;}
  if(type==='runner'){zombies.push({x,y,type,hit:0,r:11,hp:26,sp:3.1,dmg:8,color:'#8f8',ci:1,score:15});}
- else if(type==='tank'){zombies.push({x,y,type,hit:0,r:22,hp:130,sp:1.1,dmg:22,color:'#4a4',ci:2,score:40});}
+ else if(type==='tank'){zombies.push({x,y,type,hit:0,r:22,hp:130,sp:1.1,dmg:22,color:'#4a4',ci:2,score:40});
+}
  else{zombies.push({x,y,type,hit:0,r:14,hp:48,sp:1.7,dmg:12,color:'#5a5',ci:0,score:10});}
 }
 
@@ -652,15 +653,32 @@ function updateAcct(){
 }
 if(window.netlifyIdentity){
  var _id=window.netlifyIdentity;
- var applyID=function(){
-  try{_id.init({APIUrl:'https://ethan-school-test.netlify.app/.netlify/identity'});}catch(e){}
-  try{if(!/netlify\.app$/.test(location.hostname)&&_id.store&&_id.store.setSiteURL)_id.store.setSiteURL('https://ethan-school-test.netlify.app');}catch(e){}
+ var IDAPI='https://ethan-school-test.netlify.app/.netlify/identity';
+ /* The widget auto-inits itself with no arguments at DOMContentLoaded, which
+    points its client at the current site (the bare "n" signup error on
+    github.io). And calling init() a second time creates a second popup iframe
+    whose render wipes the first one, which silently killed the password-reset
+    link (popup state said open, screen showed nothing). Fix both at once:
+    wrap init so the one automatic init always receives our APIUrl, giving
+    exactly one init, one popup, pointed at the Netlify endpoint. */
+ try{
+  if(typeof _id.init==='function'){
+   var _origInit=_id.init;
+   _id.init=function(o){if(!o||!o.APIUrl)o={APIUrl:IDAPI};return _origInit.call(this,o);};
+  }
+ }catch(e){}
+ /* backup for a client that already exists but points elsewhere (widget loaded
+    after DOMContentLoaded): repoint it in place and clear a stale settings error */
+ var patchID=function(){
+  try{
+   var g=_id.store&&_id.store.gotrue;
+   if(g&&g.api&&g.api.apiURL!==IDAPI)g.api.apiURL=IDAPI;
+   var st=_id.store,em=st&&st.error&&(st.error.message||st.error);
+   if(g&&em&&/^Failed to load settings/.test(String(em))){try{st.setError();}catch(e){}try{st.loadSettings();}catch(e){}}
+  }catch(e){}
  };
- applyID();
- /* the widget ALSO auto-inits with no args at DOMContentLoaded, which replaces the
-    configured client with a same-origin one; re-apply after it so signups always
-    go to the Netlify Identity endpoint (this was the bare "n" error on github.io) */
- document.addEventListener('DOMContentLoaded',function(){setTimeout(applyID,0);});
+ patchID();
+ document.addEventListener('DOMContentLoaded',function(){patchID();});
  _id.on('init',function(u){ACCT=u;ACCTOK=true;updateAcct();});
  _id.on('login',function(u){ACCT=u;ACCTOK=true;try{_id.close();}catch(e){}updateAcct();});
  _id.on('logout',function(){ACCT=null;updateAcct();});
