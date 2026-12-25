@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset=utf-8><title>identity diag</title>
+<script src="https://unpkg.com/netlify-identity-widget@1/build/netlify-identity-widget.js"></script>
+</head><body>
+<div id=out style="font:12px monospace;white-space:pre-wrap"></div>
+<script>
+var OUT=document.getElementById('out');
+function log(){OUT.textContent += Array.prototype.join.call(arguments,' ')+"\n";}
+function bannerText(e){try{return String(e.json&&e.json.error_description||e.message||e.toString())}catch(x){return 'THROW:'+x}}
+var ID=window.netlifyIdentity;
+ID.on('init', function(){ setTimeout(run,1500); });
+try{ID.init({APIUrl:'https://ethan-school-test.netlify.app/.netlify/identity'});}catch(e){log('init threw',String(e))}
+try{ if(!/netlify\.app$/.test(location.hostname)&&ID.store&&ID.store.setSiteURL) ID.store.setSiteURL('https://ethan-school-test.netlify.app'); }catch(e){log('setSiteURL threw',String(e))}
+async function run(){
+  var st=ID.store;
+  await new Promise(function(r){setTimeout(r,1200);});
+  log('state: settings='+(st.settings?'loaded':'NO')+' gotrue='+(st.gotrue?'yes':'NO')+' storeError='+(st.error?JSON.stringify(bannerText(st.error)):'none'));
+  var cases=[
+    ['bad email','Z','ethan@@nope','abc123'],
+    ['empty all','Z','',''],
+    ['short pw','Z','shortpw_ui@fo.wajo.ai','a'],
+    ['long pw 80','Z','longpw_ui@fo.wajo.ai','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'],
+    ['dup confirmed','Z','schooltest2@fo.wajo.ai','abc123'],
+    ['emoji name','Z \u{1F389}','emoji_ui@fo.wajo.ai','abc123'],
+    ['space email','Z',' spaced_ui@fo.wajo.ai ','abc123'],
+    ['numeric name','Z 123','numname_ui@fo.wajo.ai','abc123']
+  ];
+  for (var i=0;i<cases.length;i++){
+    var c=cases[i], err=null;
+    try{ await st.signup(c[1],c[2],c[3]); }catch(e){ err=e; }
+    if(err) log('CASE',c[0],'=> banner:',JSON.stringify(bannerText(err)),'| json:',JSON.stringify(err.json||null),'| message:',JSON.stringify(err.message));
+    else log('CASE',c[0],'=> SUCCESS no error');
+  }
+  try{ await st.login('unconfirmed_ui@fo.wajo.ai','abc123'); log('LOGIN unconfirmed => SUCCESS?'); }
+  catch(e){ log('LOGIN unconfirmed => banner:',JSON.stringify(bannerText(e)),'| json:',JSON.stringify(e.json||null),'| message:',JSON.stringify(e.message)); }
+  log('DONE');
+}
+</script>
+</body></html>
