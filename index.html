@@ -366,13 +366,13 @@ function addOwner(){
 async function renderBans(){
  if(!isOwner)return;
  const el=document.getElementById('banlist');
- if(!el.dataset.boot){el.dataset.boot=1;el.innerHTML='<div id="ownl"></div><div id="banl"></div>';}
+ if(!el.dataset.boot){el.dataset.boot=1;el.innerHTML='<div id=\"ownl\"></div><div id=\"banl\"></div>';}
  const ownl=document.getElementById('ownl'),banl=document.getElementById('banl');
  const oj=await api('owners').catch(()=>({})),bj=await api('bans').catch(()=>({}));
  const ov=oj.owners||{},bv=bj.bans||{};
  const ks=Object.keys(ov);
  let h='OWNERS ('+ks.length+'):'+(ks.length?'':' none');
- for(const k of ks)h+='<br>pin '+k.slice(1,5)+' <button data-unown="'+k+'">REMOVE</button>';
+ for(const k of ks)h+='<br>pin '+k.slice(1,5)+' <button data-unown=\"'+k+'\">REMOVE</button>';
  ownl.innerHTML=h;
  ownl.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{
   await api('owner/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({h:b.dataset.unown})});
@@ -381,9 +381,9 @@ async function renderBans(){
  let html='<br>BANNED IDS:';
  const bks=Object.keys(bv);
  if(!bks.length)html+=' none';
- else for(const k of bks)html+='<br>#'+k.slice(1,7).toUpperCase()+' <button data-un="'+k+'">UNBAN</button>';
- if(net.isHost&&net.guestUid)html+='<br>PLAYER HERE: '+('#'+net.guestUid.slice(1,7).toUpperCase())+' <button data-ban="'+net.guestUid+'">BAN</button>';
- if(!net.isHost&&net.hostUid)html+='<br>PLAYER HERE: '+('#'+net.hostUid.slice(1,7).toUpperCase())+' <button data-ban="'+net.hostUid+'">BAN</button>';
+ else for(const k of bks)html+='<br>#'+k.slice(1,7).toUpperCase()+' <button data-un=\"'+k+'\">UNBAN</button>';
+ if(net.isHost&&net.guestUid)html+='<br>PLAYER HERE: '+('#'+net.guestUid.slice(1,7).toUpperCase())+' <button data-ban=\"'+net.guestUid+'\">BAN</button>';
+ if(!net.isHost&&net.hostUid)html+='<br>PLAYER HERE: '+('#'+net.hostUid.slice(1,7).toUpperCase())+' <button data-ban=\"'+net.hostUid+'\">BAN</button>';
  banl.innerHTML=html;
  banl.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{
   if(b.dataset.ban){await api('ban/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:b.dataset.ban})});document.getElementById('pinmsg').textContent='banned '+('#'+b.dataset.ban.slice(1,7).toUpperCase());renderBans();}
@@ -652,8 +652,15 @@ function updateAcct(){
 }
 if(window.netlifyIdentity){
  var _id=window.netlifyIdentity;
- try{_id.init({APIUrl:'https://ethan-school-test.netlify.app/.netlify/identity'});}catch(e){}
- try{if(!/netlify\.app$/.test(location.hostname)&&_id.store&&_id.store.setSiteURL)_id.store.setSiteURL('https://ethan-school-test.netlify.app');}catch(e){}
+ var applyID=function(){
+  try{_id.init({APIUrl:'https://ethan-school-test.netlify.app/.netlify/identity'});}catch(e){}
+  try{if(!/netlify\.app$/.test(location.hostname)&&_id.store&&_id.store.setSiteURL)_id.store.setSiteURL('https://ethan-school-test.netlify.app');}catch(e){}
+ };
+ applyID();
+ /* the widget ALSO auto-inits with no args at DOMContentLoaded, which replaces the
+    configured client with a same-origin one; re-apply after it so signups always
+    go to the Netlify Identity endpoint (this was the bare "n" error on github.io) */
+ document.addEventListener('DOMContentLoaded',function(){setTimeout(applyID,0);});
  _id.on('init',function(u){ACCT=u;ACCTOK=true;updateAcct();});
  _id.on('login',function(u){ACCT=u;ACCTOK=true;try{_id.close();}catch(e){}updateAcct();});
  _id.on('logout',function(){ACCT=null;updateAcct();});
